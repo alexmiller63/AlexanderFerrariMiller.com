@@ -71,10 +71,10 @@ def read_header(path: Path) -> dict[str, str]:
         if line.strip()
     ]
 
-    if len(lines) != 6:
+    if len(lines) < 6:
         raise ValueError(
-            f"{path} must contain exactly 6 nonblank lines:\n"
-            "name, street, city/state/ZIP, phone, email, website"
+            f"{path} must contain at least 6 nonblank lines:\n"
+            "name, street, city/state/ZIP, phone, one or more emails, website"
         )
 
     return {
@@ -82,8 +82,8 @@ def read_header(path: Path) -> dict[str, str]:
         "street": lines[1],
         "city": lines[2],
         "phone": lines[3],
-        "email": lines[4],
-        "website": lines[5],
+        "email": "\n".join(lines[4:-1]),
+        "website": lines[-1],
     }
 
 
@@ -154,7 +154,7 @@ def build_html(
     street = html.escape(header["street"])
     city = html.escape(header["city"])
     phone = html.escape(header["phone"])
-    email = html.escape(header["email"])
+    email = "<br>".join(f'<a href="mailto:{html.escape(address, quote=True)}">{html.escape(address)}</a>' for address in header["email"].splitlines())
     website = html.escape(header["website"])
     page_title = html.escape(title)
 
@@ -373,7 +373,7 @@ main {{
                         {street}<br>
                         {city}<br>
                         {phone}<br>
-                        <a href="mailto:{email}">{email}</a><br>
+                        {email}<br>
                         <a href="{website}">{website}</a>
                     </p>
                 </div>
@@ -428,7 +428,7 @@ def build_office_html(
     street = html.escape(header["street"])
     city = html.escape(header["city"])
     phone = html.escape(header["phone"])
-    email = html.escape(header["email"])
+    email = "<br>".join(html.escape(address) for address in header["email"].splitlines())
     website = html.escape(header["website"])
 
     portrait = ""
